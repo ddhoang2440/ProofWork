@@ -13,10 +13,10 @@ contract GroupTask is AccessControl {
         uint256 groupId;
         string title;
         TaskStatus status;
-        address creator; // Lưu người tạo task để chặn quyền nộp bằng chứng
+        address creator;      // người tạo task = người nộp bằng chứng
         bytes32 proofHash;
-        uint256 confirmCount;
-        uint256 rejectCount;
+        uint256 confirmCount; // 0 hoặc 1 (agent đã confirm)
+        uint256 rejectCount;  // 0 hoặc 1 (agent đã reject)
     }
 
     struct Certificate {
@@ -28,10 +28,10 @@ contract GroupTask is AccessControl {
 
     uint256 public nextGroupId = 1;
     uint256 public nextTaskId = 1;
-    
+
     mapping(uint256 => address) public groupCreators;
+    mapping(uint256 => mapping(address => bool)) public groupMembers;
     mapping(uint256 => Task) private tasks;
-    mapping(uint256 => mapping(address => bool)) public hasVoted; 
     mapping(uint256 => Certificate) private certificates;
     mapping(uint256 => uint256[]) private groupTasks;
 
@@ -46,18 +46,22 @@ contract GroupTask is AccessControl {
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
     }
 
-    // 1. Tạo nhóm (Chỉ nhận name)
+    // 1. createGroup(string name) -> uint256 groupId
+    //    Caller trở thành creator và được đánh dấu là member.
     function createGroup(string calldata name) external returns (uint256) {
         uint256 groupId = nextGroupId++;
         groupCreators[groupId] = msg.sender;
+        groupMembers[groupId][msg.sender] = true;
         emit GroupCreated(groupId, name);
         return groupId;
     }
 
-    // 2. Tạo task (Chỉ nhận groupId, title)
+    // 2. createTask(uint256 groupId, string title) -> uint256 taskId
+    //    Chỉ member group được tạo task.
     function createTask(uint256 groupId, string calldata title) external returns (uint256) {
         require(groupCreators[groupId] != address(0), "Group does not exist");
-        
+        require(groupMembers[groupId][msg.sender], "Not a group member");
+
         uint256 taskId = nextTaskId++;
         tasks[taskId] = Task({
             id: taskId,
@@ -69,13 +73,14 @@ contract GroupTask is AccessControl {
             confirmCount: 0,
             rejectCount: 0
         });
-        
+
         groupTasks[groupId].push(taskId);
         emit TaskCreated(taskId, groupId, title);
         return taskId;
     }
 
-    // 3. Nộp bằng chứng (Chỉ creator task)
+    // 3. submitEvidence(uint256 taskId, bytes32 proofHash)
+    //    Chỉ creator task, task phải Pending.
     function submitEvidence(uint256 taskId, bytes32 proofHash) external {
         Task storage t = tasks[taskId];
         require(msg.sender == t.creator, "Only task creator can submit");
@@ -86,57 +91,71 @@ contract GroupTask is AccessControl {
         emit TaskSubmitted(taskId, proofHash);
     }
 
-    // 4. Xác nhận hoàn thành
-    function confirmCompletion(uint256 taskId) external {
+    // 4. confirmCompletion(uint256 taskId)
+    //    onlyRole(AGENT_ROLE), task phải Submitted, emit TaskConfirmed.
+    function confirmCompletion(uint256 taskId) external onlyRole(AGENT_ROLE) {
         Task storage t = tasks[taskId];
         require(t.status == TaskStatus.Submitted, "Task not Submitted");
-        require(!hasVoted[taskId][msg.sender], "Already voted");
-        require(msg.sender != t.creator, "Creator cannot confirm own task"); // Không tính người nộp bằng chứng
 
-        hasVoted[taskId][msg.sender] = true;
-        t.confirmCount++;
-
-        if (t.confirmCount >= 2 && t.status != TaskStatus.Rejected) {
-            t.status = TaskStatus.Confirmed;
-            certificates[taskId] = Certificate(taskId, t.title, t.creator, block.timestamp);
-            emit TaskConfirmed(taskId);
-        }
+        t.status = TaskStatus.Confirmed;
+        t.confirmCount = 1;
+        certificates[taskId] = Certificate(
+            taskId,
+            t.title,
+            t.creator,
+            block.timestamp
+        );
+        emit TaskConfirmed(taskId);
     }
 
-    // 5. Từ chối hoàn thành
-    function rejectCompletion(uint256 taskId, string calldata reason) external {
+    // 5. rejectCompletion(uint256 taskId, string reason)
+    //    onlyRole(AGENT_ROLE), task phải Submitted, emit TaskRejected.
+    function rejectCompletion(uint256 taskId, string calldata reason)
+        external
+        onlyRole(AGENT_ROLE)
+    {
         Task storage t = tasks[taskId];
-        require(t.status == TaskStatus.Submitted || t.status == TaskStatus.Confirmed, "Invalid task status");
-        require(!hasVoted[taskId][msg.sender], "Already voted");
-        require(msg.sender != t.creator, "Creator cannot reject own task");
+        require(t.status == TaskStatus.Submitted, "Task not Submitted");
 
-        hasVoted[taskId][msg.sender] = true;
-        t.rejectCount++;
-
-        if (t.rejectCount >= 2) {
-            t.status = TaskStatus.Rejected;
-            emit TaskRejected(taskId, reason);
-        }
+        t.status = TaskStatus.Rejected;
+        t.rejectCount = 1;
+        emit TaskRejected(taskId, reason);
     }
 
-    // 6. Lấy Task
+    // 6. getTask(uint256 taskId) -> Task
     function getTask(uint256 taskId) external view returns (Task memory) {
         return tasks[taskId];
     }
 
-    // 7. Lấy danh sách Task theo Group
-    function getTasksByGroup(uint256 groupId) external view returns (uint256[] memory) {
+    // 7. getTasksByGroup(uint256 groupId) -> uint256[]
+    function getTasksByGroup(uint256 groupId)
+        external
+        view
+        returns (uint256[] memory)
+    {
         return groupTasks[groupId];
     }
 
-    // 8. Lấy Certificate
-    function getCertificate(uint256 taskId) external view returns (Certificate memory) {
-        require(tasks[taskId].status == TaskStatus.Confirmed, "Task not Confirmed");
+    // 8. getCertificate(uint256 taskId) -> Certificate
+    //    Chỉ trả khi task Confirmed.
+    function getCertificate(uint256 taskId)
+        external
+        view
+        returns (Certificate memory)
+    {
+        require(
+            tasks[taskId].status == TaskStatus.Confirmed,
+            "Task not Confirmed"
+        );
         return certificates[taskId];
     }
 
-    // 9. Cấp quyền Agent
-    function grantAgentRole(address agent) external onlyRole(DEFAULT_ADMIN_ROLE) {
+    // 9. grantAgentRole(address agent)
+    //    onlyRole(DEFAULT_ADMIN_ROLE)
+    function grantAgentRole(address agent)
+        external
+        onlyRole(DEFAULT_ADMIN_ROLE)
+    {
         grantRole(AGENT_ROLE, agent);
     }
 }

@@ -4,7 +4,7 @@ import * as dotenv from 'dotenv';
 
 dotenv.config();
 
-const PRIVATE_KEY = process.env.PRIVATE_KEY || '';
+const PRIVATE_KEY = process.env.DEPLOYER_PRIVATE_KEY || '';
 const FUJI_RPC_URL =
   process.env.FUJI_RPC_URL || 'https://api.avax-test.network/ext/bc/C/rpc';
 

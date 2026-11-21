@@ -1,0 +1,35 @@
+{
+  "name": "proofwork",
+  "version": "1.0.0",
+  "description": "Decentralized Group Task Management & Verification DApp on **Avalanche Fuji Testnet** (`chainId: 43113`).",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ddhoang2440/ProofWork.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ddhoang2440/ProofWork/issues"
+  },
+  "homepage": "https://github.com/ddhoang2440/ProofWork#readme",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^7.0.0",
+    "dotenv": "^18.0.10",
+    "ethers": "^6.17.0",
+    "hardhat": "^3.21.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1"
+  }
+}
