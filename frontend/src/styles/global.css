@@ -1,39 +1,99 @@
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    /* Nền tối cơ bản */
+    @apply bg-[#09090b] text-slate-200 antialiased selection:bg-red-500/30;
+    /* Hiệu ứng lưới mờ phía sau */
+    background-image: 
+      linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-position: center top;
+  }
 }
 
-body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
-  line-height: 1.5;
+@layer components {
+  /* Nút bấm chung */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5
+           text-sm font-semibold transition-all duration-300
+           disabled:cursor-not-allowed disabled:opacity-50 active:scale-95;
+  }
+  .btn-primary { 
+    @apply bg-gradient-to-r from-red-500 to-rose-600 text-white shadow-[0_0_20px_rgba(225,29,72,0.3)] 
+           hover:shadow-[0_0_25px_rgba(225,29,72,0.6)] hover:-translate-y-0.5; 
+  }
+  .btn-success { 
+    @apply bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-[0_0_20px_rgba(16,185,129,0.3)] 
+           hover:shadow-[0_0_25px_rgba(16,185,129,0.6)] hover:-translate-y-0.5; 
+  }
+  .btn-danger  { 
+    @apply border border-red-500/50 bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:shadow-[0_0_15px_rgba(239,68,68,0.4)]; 
+  }
+  .btn-ghost   { 
+    @apply border border-slate-700 bg-slate-800/50 text-slate-300 hover:bg-slate-800 hover:text-white backdrop-blur-md; 
+  }
+
+  /* Ô nhập liệu */
+  .form-input {
+    @apply w-full rounded-xl border border-slate-700/50 bg-slate-900/50 px-4 py-3
+           text-sm text-slate-100 placeholder:text-slate-500 backdrop-blur-md
+           transition-all duration-300
+           focus:border-red-500/50 focus:bg-slate-900 focus:outline-none focus:ring-4 focus:ring-red-500/10;
+  }
+  .form-label {
+    @apply mb-1 block text-xs font-bold uppercase tracking-widest text-slate-400;
+  }
+
+  /* Thẻ Card kính mờ (Glassmorphism) */
+  .card {
+    @apply relative overflow-hidden rounded-2xl border border-slate-700/50 bg-slate-900/40 p-6
+           shadow-2xl shadow-black/50 backdrop-blur-xl transition-all duration-300;
+  }
+  /* Hiệu ứng viền sáng cho card khi hover */
+  .card::before {
+    content: "";
+    @apply absolute inset-0 -z-10 bg-gradient-to-br from-white/5 to-transparent opacity-0 transition-opacity duration-500;
+  }
+  .card:hover::before { @apply opacity-100; }
+  .card:hover { @apply border-slate-600/60 shadow-black/60; }
+
+  /* Navbar Link */
+  .nav-link { 
+    @apply relative font-medium text-slate-400 transition-colors hover:text-white;
+  }
+  .nav-link::after {
+    content: '';
+    @apply absolute -bottom-1 left-0 h-0.5 w-0 bg-red-500 transition-all duration-300;
+  }
+  .nav-link:hover::after { @apply w-full; }
+
+  /* Data List (dl) */
+  .dl { @apply grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4 rounded-xl bg-black/20 p-4 border border-white/5; }
+  .dt { @apply text-[0.7rem] font-bold uppercase tracking-wider text-slate-500; }
+  .dd { @apply mt-1 break-all text-sm font-medium text-slate-200; }
+}
+/* Tùy biến thanh cuộn */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }
 
-.app-container {
-  max-width: 1024px;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-
-.nav-bar {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 1rem;
-  margin-bottom: 1.5rem;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.nav-links {
-  display: flex;
-  gap: 1rem;
-}
-
-.nav-links a {
-  text-decoration: none;
-  color: #2563eb;
-  font-weight: 500;
+/* Hiệu ứng chữ phát sáng cho tiêu đề */
+.text-glow {
+  text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
 }
